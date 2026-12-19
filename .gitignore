@@ -1,0 +1,9 @@
+.env
+.venv/
+.vscode/
+__pycache__/
+data/*.csv
+output/*
+!data/.gitkeep
+!output/.gitkeep
+.vscode/
