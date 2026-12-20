@@ -3,7 +3,7 @@
 Tugas Akhir Mata Kuliah Business Intelligence. Pipeline ini mengolah data mentah DataCo menjadi data warehouse dengan skema bintang di SQL Server, lalu menjalankan analisis deskriptif dan klasifikasi.
 
 ```
-CSV -> stg.dataco_mentah -> stg.dataco_bersih -> dw (skema bintang) -> validasi KPI -> analitik
+CSV -> stg.dataco_mentah -> stg.dataco_bersih -> dw (skema bintang) -> validasi KPI -> analitik -> dashboard Tableau
 ```
 
 ## 1. Yang perlu dipasang
@@ -55,7 +55,7 @@ python run_pipeline.py --mulai 5     (tahap 5 sampai akhir)
 | 2 | Transform: pembersihan ke `stg.dataco_bersih` | `etl/tahap2_bersih.py` |
 | 3 | Transform dan load: skema bintang di skema `dw` | `etl/tahap3_dw.py` |
 | 4 | Validasi jumlah baris, total uang, dan KPI | `etl/tahap4_validasi.py` |
-| 5 | Analisis deskriptif: view di skema `analitik`, CSV, dan 7 grafik | `etl/tahap5_deskriptif.py`, `sql/07_view_analitik.sql` |
+| 5 | Analisis deskriptif: view di skema `analitik` (termasuk `vw_tableau_item` untuk dashboard), CSV, dan 7 grafik | `etl/tahap5_deskriptif.py`, `sql/07_view_analitik.sql` |
 | 6 | Klasifikasi keterlambatan dengan Random Forest | `etl/tahap6_klasifikasi.py`, `sql/08_tabel_model.sql` |
 
 Pipeline aman dijalankan berulang kali karena setiap tahap menghapus lalu membuat ulang tabelnya sendiri. Jika tahap 1 atau 2 diulang, jalankan juga tahap sesudahnya.
@@ -91,7 +91,7 @@ Pipeline aman dijalankan berulang kali karena setiap tahap menghapus lalu membua
 
 Hasil model Random Forest (max_depth = 10, data uji): akurasi 69,31%, baseline 57,48%, precision kelas terlambat 85,0%, recall 56,6%, dan F1-score 0,68. Angka model bisa sedikit berbeda jika versi scikit-learn berbeda.
 
-Jumlah baris setiap eksekusi tersimpan di tabel `etl.log_pipeline` dan di folder `output`. Grafik dan CSV hasil analitik tersimpan di `output/analitik`. Query untuk demo di SSMS ada di `sql/06_contoh_query.sql`.
+Jumlah baris setiap eksekusi tersimpan di tabel `etl.log_pipeline` dan di folder `output`. Grafik dan CSV hasil analitik tersimpan di `output/analitik`. Dashboard Tableau membaca view `analitik.vw_tableau_item` (180.519 baris) langsung dari SQL Server. Query untuk demo di SSMS ada di `sql/06_contoh_query.sql`.
 
 ## 5. Jika terjadi masalah
 
@@ -110,6 +110,7 @@ Jumlah baris setiap eksekusi tersimpan di tabel `etl.log_pipeline` dan di folder
 - Skema bintang: [docs/ERD.png](docs/ERD.png)
 - Kamus data dan aturan pembersihan: [docs/kamus_data.md](docs/kamus_data.md)
 - Ringkasan hasil analitik: [docs/hasil_analitik.md](docs/hasil_analitik.md)
+- Panduan dashboard Tableau: [docs/panduan_dashboard_tableau.md](docs/panduan_dashboard_tableau.md)
 
 ## 7. Sumber data dan alat bantu
 

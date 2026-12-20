@@ -1,4 +1,7 @@
-"""Tahap 5 - Analisis deskriptif: menghitung view analitik, menyimpan CSV dan grafik."""
+"""Tahap 5 - Analisis deskriptif: menghitung view analitik, menyimpan CSV dan grafik.
+
+Tahap ini juga membuat view analitik.vw_tableau_item, yaitu sumber data dashboard Tableau.
+"""
 from decimal import Decimal
 
 import matplotlib.pyplot as plt
@@ -197,6 +200,8 @@ def tampilkan_ringkasan(h, n80):
 def jalankan(conn, log):
     db.jalankan_file_sql(conn, "07_view_analitik.sql")
     h = baca_semua_view(conn, log)
+    log.catat(TAHAP, "analitik.vw_tableau_item", db.hitung_baris(conn, "analitik.vw_tableau_item"),
+              "sumber data dashboard Tableau")
 
     tren = h["vw_tren_bulanan"].sort_values("bulan").reset_index(drop=True)
     grafik_tren_keterlambatan(tren)

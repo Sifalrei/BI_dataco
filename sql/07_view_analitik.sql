@@ -2,6 +2,7 @@
 -- 07_view_analitik.sql
 -- Analisis deskriptif dalam bentuk view. Semua angka dihitung langsung
 -- dari skema bintang, sehingga bisa dibuka di SSMS dan dipakai dashboard.
+-- View nomor 8 (vw_tableau_item) adalah sumber data dashboard Tableau.
 --
 -- Aturan yang sama dengan KPI di proposal:
 --   - tingkat keterlambatan dihitung dari item yang TIDAK dibatalkan
@@ -200,4 +201,53 @@ SELECT u.segment, u.jumlah_pelanggan, u.pelanggan_berulang,
        CAST(1.0 * m.net_sales / m.jumlah_pesanan AS DECIMAL(18,2)) AS aov
 FROM ulang AS u
 JOIN uang  AS m ON m.segment = u.segment;
+GO
+
+-- ---------------------------------------------------------------------
+-- 8. Sumber data dashboard Tableau
+--    Tabel fakta digabungkan (join) dengan semua tabel dimensinya, sehingga
+--    Tableau cukup membaca satu tabel. Grain tetap sama dengan tabel fakta:
+--    satu baris = satu item produk dalam satu pesanan (180.519 baris).
+--    Nama kolom dibuat rapi karena langsung tampil di Tableau.
+-- ---------------------------------------------------------------------
+CREATE OR ALTER VIEW analitik.vw_tableau_item AS
+SELECT f.order_item_id                                 AS [Order Item Id],
+       f.order_id                                      AS [Order Id],
+       dp.full_date                                    AS [Order Date],
+       dk.full_date                                    AS [Ship Date],
+       c.customer_id                                   AS [Customer Id],
+       c.segment                                       AS [Segment],
+       p.product_id                                    AS [Product Id],
+       p.product_name                                  AS [Product Name],
+       p.category_id                                   AS [Category Id],
+       p.category_name                                 AS [Category],
+       p.department_name                               AS [Department],
+       g.market                                        AS [Market],
+       g.region                                        AS [Region],
+       g.country                                       AS [Country],
+       g.state                                         AS [State],
+       g.city                                          AS [City],
+       sh.shipping_mode                                AS [Shipping Mode],
+       s.payment_type                                  AS [Payment Type],
+       s.order_status                                  AS [Order Status],
+       s.delivery_status                               AS [Delivery Status],
+       s.is_canceled                                   AS [Is Canceled],
+       f.is_late                                       AS [Is Late],
+       f.days_scheduled                                AS [Days Scheduled],
+       f.days_real                                     AS [Days Real],
+       f.delay_days                                    AS [Delay Days],
+       f.quantity                                      AS [Quantity],
+       f.sales                                         AS [Sales],
+       f.discount                                      AS [Discount],
+       f.net_sales                                     AS [Net Sales],
+       f.profit                                        AS [Profit],
+       CASE WHEN f.profit < 0 THEN 1 ELSE 0 END        AS [Is Loss]
+FROM dw.fact_order_item  AS f
+JOIN dw.dim_date         AS dp ON dp.date_key = f.order_date_key
+JOIN dw.dim_date         AS dk ON dk.date_key = f.ship_date_key
+JOIN dw.dim_customer     AS c  ON c.customer_key = f.customer_key
+JOIN dw.dim_product      AS p  ON p.product_key = f.product_key
+JOIN dw.dim_geography    AS g  ON g.geography_key = f.geography_key
+JOIN dw.dim_shipping     AS sh ON sh.shipping_key = f.shipping_key
+JOIN dw.dim_order_status AS s  ON s.order_status_key = f.order_status_key;
 GO
