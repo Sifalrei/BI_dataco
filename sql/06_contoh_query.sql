@@ -40,4 +40,14 @@ FROM dw.fact_order_item AS f
 JOIN dw.dim_product AS p ON p.product_key = f.product_key
 GROUP BY p.department_name
 ORDER BY profit DESC;
+
+-- 6. Hasil analisis deskriptif (tahap 5)
+SELECT * FROM analitik.vw_kinerja_mode ORDER BY persen_terlambat DESC;
+SELECT * FROM analitik.vw_terlambat_dimensi WHERE dimensi = 'Market' ORDER BY persen_terlambat DESC;
+SELECT TOP 10 product_name, profit, persen_kumulatif_profit
+FROM analitik.vw_profit_produk ORDER BY peringkat_profit;
+
+-- 7. Hasil model Random Forest (tahap 6)
+SELECT * FROM analitik.model_evaluasi;
+SELECT * FROM analitik.model_feature_importance ORDER BY penurunan_akurasi DESC;
 GO

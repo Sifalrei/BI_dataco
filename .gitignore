@@ -6,4 +6,3 @@ data/*.csv
 output/*
 !data/.gitkeep
 !output/.gitkeep
-.vscode/

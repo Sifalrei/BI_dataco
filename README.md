@@ -1,9 +1,9 @@
 # Pipeline BI DataCo Smart Supply Chain
 
-Tugas Akhir Mata Kuliah Business Intelligence. Pipeline ini mengolah data mentah DataCo menjadi data warehouse dengan skema bintang di SQL Server.
+Tugas Akhir Mata Kuliah Business Intelligence. Pipeline ini mengolah data mentah DataCo menjadi data warehouse dengan skema bintang di SQL Server, lalu menjalankan analisis deskriptif dan klasifikasi.
 
 ```
-CSV -> stg.dataco_mentah -> stg.dataco_bersih -> dw (skema bintang) -> validasi KPI
+CSV -> stg.dataco_mentah -> stg.dataco_bersih -> dw (skema bintang) -> validasi KPI -> analitik
 ```
 
 ## 1. Yang perlu dipasang
@@ -14,13 +14,19 @@ CSV -> stg.dataco_mentah -> stg.dataco_bersih -> dw (skema bintang) -> validasi 
 
 ## 2. Persiapan (cukup sekali)
 
-Buka terminal (Command Prompt) di folder proyek ini, lalu jalankan:
+Buka **Command Prompt** di folder proyek ini, lalu jalankan:
 
 ```
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env
+```
+
+Jika memakai **PowerShell** (terminal bawaan VS Code) dan muncul pesan *running scripts is disabled on this system*, jalankan perintah berikut sekali, lalu ulangi aktivasi:
+
+```
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 ```
 
 Setelah itu:
@@ -36,10 +42,11 @@ Database `DataCoDW` dibuat otomatis, jadi tidak perlu dibuat manual.
 python run_pipeline.py
 ```
 
-Untuk mengulang satu tahap saja:
+Seluruh tahap membutuhkan waktu sekitar 3–5 menit, dan sebagian besar dipakai oleh tahap 6. Untuk mengulang sebagian tahap:
 
 ```
-python run_pipeline.py --tahap 3
+python run_pipeline.py --tahap 3     (hanya tahap 3)
+python run_pipeline.py --mulai 5     (tahap 5 sampai akhir)
 ```
 
 | Tahap | Isi | File |
@@ -48,6 +55,8 @@ python run_pipeline.py --tahap 3
 | 2 | Transform: pembersihan ke `stg.dataco_bersih` | `etl/tahap2_bersih.py` |
 | 3 | Transform dan load: skema bintang di skema `dw` | `etl/tahap3_dw.py` |
 | 4 | Validasi jumlah baris, total uang, dan KPI | `etl/tahap4_validasi.py` |
+| 5 | Analisis deskriptif: view di skema `analitik`, CSV, dan 7 grafik | `etl/tahap5_deskriptif.py`, `sql/07_view_analitik.sql` |
+| 6 | Klasifikasi keterlambatan dengan Random Forest | `etl/tahap6_klasifikasi.py`, `sql/08_tabel_model.sql` |
 
 Pipeline aman dijalankan berulang kali karena setiap tahap menghapus lalu membuat ulang tabelnya sendiri. Jika tahap 1 atau 2 diulang, jalankan juga tahap sesudahnya.
 
@@ -80,7 +89,9 @@ Pipeline aman dijalankan berulang kali karena setiap tahap menghapus lalu membua
 | B5 | Persentase item rugi | 18,71% |
 | B6 | Repeat Customer Rate | 56,98% |
 
-Jumlah baris setiap eksekusi tersimpan di tabel `etl.log_pipeline` dan di folder `output`. Query untuk demo di SSMS ada di `sql/06_contoh_query.sql`.
+Hasil model Random Forest (max_depth = 10, data uji): akurasi 69,31%, baseline 57,48%, precision kelas terlambat 85,0%, recall 56,6%, dan F1-score 0,68. Angka model bisa sedikit berbeda jika versi scikit-learn berbeda.
+
+Jumlah baris setiap eksekusi tersimpan di tabel `etl.log_pipeline` dan di folder `output`. Grafik dan CSV hasil analitik tersimpan di `output/analitik`. Query untuk demo di SSMS ada di `sql/06_contoh_query.sql`.
 
 ## 5. Jika terjadi masalah
 
@@ -92,11 +103,13 @@ Jumlah baris setiap eksekusi tersimpan di tabel `etl.log_pipeline` dan di folder
 | CREATE DATABASE permission denied | Akun belum punya hak membuat database. Login dengan akun yang memasang SQL Server |
 | File CSV tidak ditemukan | Letakkan CSV di folder `data` dengan nama yang sama persis |
 | Galat saat memasukkan data | Ubah `DB_FAST=0` di `.env`, lalu jalankan ulang (lebih lambat) |
+| No module named 'sklearn' atau 'matplotlib' | Jalankan lagi `pip install -r requirements.txt` dengan `.venv` aktif |
 
 ## 6. Dokumentasi
 
 - Skema bintang: [docs/ERD.png](docs/ERD.png)
 - Kamus data dan aturan pembersihan: [docs/kamus_data.md](docs/kamus_data.md)
+- Ringkasan hasil analitik: [docs/hasil_analitik.md](docs/hasil_analitik.md)
 
 ## 7. Sumber data dan alat bantu
 
